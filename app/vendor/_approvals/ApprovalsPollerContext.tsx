@@ -51,6 +51,8 @@ export interface ApprovalStore {
   approvalSoundMuted: boolean;
   pausedUntil?: string | null;
   pauseReason?: 'RUSH' | 'CLOSED_TODAY' | 'MISSED_ORDERS' | null;
+  /** Orders that timed out in a row; the shop pauses at 2 */
+  missedOrdersInRow?: number;
 }
 
 export type PollerStatus = 'idle' | 'loading' | 'ok' | 'error' | 'auth-expired';

@@ -15,6 +15,8 @@ interface StoreInfo {
   isActive: boolean;
   city?: string;
   storeLogo?: string;
+  /** The shop's look (SAREE, CLOTHING…); its categories are listed first */
+  storeTheme?: string;
 }
 
 async function getVendorStores(authToken: string): Promise<StoreInfo[]> {
@@ -104,6 +106,7 @@ export default async function AddProductPage({
         // Shared categories + this shop's own (not the seller's other shops')
         categories={categories.filter((c: { vendorId?: string | null }) => !c.vendorId || c.vendorId === vendorInfo.id)}
         businessType={vendorInfo.businessType}
+        storeTheme={vendorInfo.storeTheme}
       />
     </Page>
   );

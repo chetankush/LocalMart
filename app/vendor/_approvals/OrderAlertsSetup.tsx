@@ -19,6 +19,34 @@ function base64ToBytes(base64: string) {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
 
+/**
+ * The browser having a subscription isn't enough: the server must have it for
+ * this account (a shared phone may have subscribed as another account, or the
+ * server may have lost it). Re-saving it is cheap (upsert by endpoint), so do
+ * it once per page load. False when the server can't send notifications.
+ */
+let serverCheck: Promise<boolean> | null = null;
+function confirmWithServer(sub: PushSubscription): Promise<boolean> {
+  serverCheck ??= (async () => {
+    try {
+      const keyRes = await apiClient.getPushPublicKey();
+      if (!keyRes?.data?.publicKey) return false;
+      const json = sub.toJSON();
+      await apiClient.pushSubscribe({
+        endpoint: sub.endpoint,
+        p256dh: json.keys?.p256dh ?? '',
+        auth: json.keys?.auth ?? '',
+        userAgent: navigator.userAgent,
+      });
+      return true;
+    } catch {
+      serverCheck = null; // try again next time
+      return false;
+    }
+  })();
+  return serverCheck;
+}
+
 export function useOrderAlerts() {
   const [state, setState] = useState<AlertsState>('checking');
   const [busy, setBusy] = useState(false);
@@ -35,7 +63,11 @@ export function useOrderAlerts() {
     try {
       const reg = await navigator.serviceWorker.getRegistration('/');
       const sub = await reg?.pushManager.getSubscription();
-      setState(sub && Notification.permission === 'granted' ? 'on' : 'off');
+      if (!sub || Notification.permission !== 'granted') {
+        setState('off');
+        return;
+      }
+      setState((await confirmWithServer(sub)) ? 'on' : 'off');
     } catch {
       setState('off');
     }
@@ -71,6 +103,7 @@ export function useOrderAlerts() {
         auth: json.keys?.auth ?? '',
         userAgent: navigator.userAgent,
       });
+      serverCheck = Promise.resolve(true);
       setState('on');
       toast.success('This phone will ring for new orders · ऑर्डर अलर्ट चालू');
       return true;

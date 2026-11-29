@@ -38,6 +38,8 @@ interface Category {
   name: string;
   /** Set when the category belongs to this shop only */
   vendorId?: string | null;
+  /** Kinds of shop it suits (SAREE, CLOTHING…) */
+  storeThemes?: string[];
 }
 
 interface ProductTemplate {
@@ -59,6 +61,7 @@ interface AddProductFormProps {
   vendorId: string;
   categories: Category[];
   businessType?: string;
+  storeTheme?: string;
 }
 
 // Fashion-specific options (used to narrow the ready list and saved with the product)
@@ -131,6 +134,7 @@ export default function AddProductForm({
   vendorId,
   categories: initialCategories,
   businessType,
+  storeTheme,
 }: AddProductFormProps) {
   const router = useRouter();
   const confirm = useConfirm();
@@ -1063,6 +1067,8 @@ export default function AddProductForm({
         trackStock: formData.trackStock,
         isAvailable: true,
         ...(sizes.length > 0 ? { sizes: sizes.map((x) => x.label) } : {}),
+        // Sizes ticked off as sold out stay sold out once the item is saved
+        ...(sizes.some((x) => !x.isAvailable) ? { soldOutSizes: sizes.filter((x) => !x.isAvailable).map((x) => x.label) } : {}),
         stockQuantity: formData.trackStock ? parseInt(formData.stockQuantity) || 0 : 0,
         lowStockThreshold: parseInt(formData.lowStockThreshold) || 10,
         weight: formData.weight ? parseFloat(formData.weight) : null,
@@ -1518,6 +1524,7 @@ export default function AddProductForm({
         onAddNew={addNewCategory}
         adding={addingCategory}
         isNew={(c) => c.id.startsWith("temp-")}
+        shopTheme={storeTheme}
       />
     </>
   );
@@ -1872,6 +1879,7 @@ export function CategoryPicker({
   onAddNew,
   adding,
   isNew,
+  shopTheme,
 }: {
   open: boolean;
   onClose: () => void;
@@ -1881,6 +1889,8 @@ export function CategoryPicker({
   onAddNew: (name: string) => void;
   adding?: boolean;
   isNew?: (category: Category) => boolean;
+  /** The shop's look: LocalMart categories made for it come first */
+  shopTheme?: string;
 }) {
   const [query, setQuery] = useState("");
   useEffect(() => {
@@ -1891,6 +1901,9 @@ export function CategoryPicker({
   const lower = q.toLowerCase();
   const exact = categories.find((c) => c.name.toLowerCase() === lower);
   const shown = categories.filter((c) => !q || c.name.toLowerCase().includes(lower));
+  // DEFAULT/OTHER shops have no particular kind: keep the single list
+  const specificTheme = shopTheme && shopTheme !== "DEFAULT" && shopTheme !== "OTHER" ? shopTheme : null;
+  const suitsShop = (c: Category) => !!specificTheme && !!c.storeThemes?.includes(specificTheme);
 
   return (
     <Sheet
@@ -1935,7 +1948,12 @@ export function CategoryPicker({
         <>
           {[
             { title: "Your shop's categories", items: shown.filter((c) => c.vendorId || isNew?.(c)) },
-            { title: "LocalMart categories", items: shown.filter((c) => !c.vendorId && !isNew?.(c)) },
+            // A saree shop sees saree categories first, not atta or bicycle parts
+            { title: "For your kind of shop", items: shown.filter((c) => !c.vendorId && !isNew?.(c) && suitsShop(c)) },
+            {
+              title: shown.some((c) => !c.vendorId && !isNew?.(c) && suitsShop(c)) ? "More categories" : "LocalMart categories",
+              items: shown.filter((c) => !c.vendorId && !isNew?.(c) && !suitsShop(c)),
+            },
           ]
             .filter((group) => group.items.length > 0)
             .map((group) => (

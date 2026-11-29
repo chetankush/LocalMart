@@ -9,7 +9,9 @@ import { IndianRupee, Wallet } from "lucide-react";
 
 // Focused task screens don't need a footer
 // Seller and admin screens are app-like: no shopper footer there
-const NO_FOOTER = ["/checkout", "/orders/waiting", "/cart", "/my-orders", "/vendor", "/admin", "/map"];
+// A chat thread scrolls to its newest message; a footer below would push the
+// conversation off screen ("/chats/" = a thread; the "/chats" list keeps it)
+const NO_FOOTER = ["/checkout", "/orders/waiting", "/cart", "/my-orders", "/vendor", "/admin", "/map", "/chats/"];
 
 // Only real pages — no dead links
 const SHOP_LINKS = [
