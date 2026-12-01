@@ -54,6 +54,9 @@ const CATEGORIES: { label: string; href: string; type?: string }[] = [
 ];
 const SEARCH_HINTS = ["saree", "lehenga", "kurti", "shoes", "dupatta", "sandals"];
 
+/** Sent when someone applies to sell, so the menu stops offering "Sell on LocalMart" */
+export const SELLER_STATUS_CHANGED = "lm:seller-status-changed";
+
 function placeText(location: { locality?: string; city?: string; pincode?: string } | null) {
   if (!location) return null;
   const place = location.locality || location.city || "your area";
@@ -144,7 +147,14 @@ const Navbar = () => {
     return () => clearInterval(t);
   }, []);
 
-  // Is this user an approved vendor, or waiting for approval?
+  // Is this user an approved vendor, or waiting for approval? Asked again
+  // after they apply: the menu stays on screen while they move around
+  const [sellerCheck, setSellerCheck] = useState(0);
+  useEffect(() => {
+    const recheck = () => setSellerCheck((n) => n + 1);
+    window.addEventListener(SELLER_STATUS_CHANGED, recheck);
+    return () => window.removeEventListener(SELLER_STATUS_CHANGED, recheck);
+  }, []);
   useEffect(() => {
     if (!user) {
       setIsApprovedVendor(false);
@@ -184,7 +194,7 @@ const Navbar = () => {
           setVendorStatus(null);
         });
     });
-  }, [user]);
+  }, [user, sellerCheck]);
 
   useEffect(() => {
     setShowAccount(false);
