@@ -1,3 +1,5 @@
+import { shopFromPath } from "@/lib/shopHandle";
+
 /**
  * Where to send someone after they sign in. Only paths on this site are
  * allowed ("/stores/abc/write-review"), so a crafted link can't bounce a
@@ -18,7 +20,17 @@ export function safeReturnPath(raw: string | null | undefined, fallback = "/"): 
   return path;
 }
 
+/**
+ * A shop's short link (/radhe-saree) is served by /stores/radhe-saree, so the
+ * server sees that path while the browser sees the short one. Name the page
+ * by its short link on both sides, or the two render different sign-in links.
+ */
+function asShortShopLink(path: string): string {
+  const short = path.startsWith("/stores/") ? path.slice("/stores".length) : null;
+  return short && shopFromPath(short) ? short : path;
+}
+
 /** "/sign-in?redirect=…" for the page someone is on now */
 export function signInHref(returnTo: string): string {
-  return `/sign-in?redirect=${encodeURIComponent(returnTo)}`;
+  return `/sign-in?redirect=${encodeURIComponent(asShortShopLink(returnTo))}`;
 }

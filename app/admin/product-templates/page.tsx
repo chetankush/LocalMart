@@ -97,7 +97,7 @@ export default function ProductTemplatesPage() {
   const handleSeedTemplates = async () => {
     const ok = await confirm({
       title: "Add sample products?",
-      description: "Adds 5 ready-made products each for Grocery and Fashion. Ones that are already there are skipped.",
+      description: "Adds ready-made products to each category that has a sample list, such as sarees, clothes and shoes. Ones that are already there are skipped.",
       confirmLabel: "Add samples",
     });
     if (!ok) return;

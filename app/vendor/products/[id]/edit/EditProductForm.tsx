@@ -51,6 +51,8 @@ interface Product {
   weight: any;
   isActive: boolean;
   category?: { id: string; name: string } | null;
+  /** The product's shop: its look (SAREE, CLOTHING…) puts its categories first */
+  vendor?: { storeTheme?: string } | null;
   /** Sizes, in order */
   variants?: { id: string; label: string; isAvailable: boolean }[];
 }
@@ -503,6 +505,7 @@ export default function EditProductForm({
         onSelect={selectCategory}
         onAddNew={handleAddCategory}
         adding={addingCategory}
+        shopTheme={product.vendor?.storeTheme}
       />
     </>
   );
