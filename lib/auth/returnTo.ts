@@ -22,12 +22,13 @@ export function safeReturnPath(raw: string | null | undefined, fallback = "/"): 
 
 /**
  * A shop's short link (/radhe-saree) is served by /stores/radhe-saree, so the
- * server sees that path while the browser sees the short one. Name the page
- * by its short link on both sides, or the two render different sign-in links.
+ * server sees that path while the browser sees the short one, as typed
+ * (/Radhe-Saree). Name the page by its short link, written the way the
+ * middleware reads it, on both sides, or the two render different sign-in links.
  */
 function asShortShopLink(path: string): string {
-  const short = path.startsWith("/stores/") ? path.slice("/stores".length) : null;
-  return short && shopFromPath(short) ? short : path;
+  const shop = shopFromPath(path.startsWith("/stores/") ? path.slice("/stores".length) : path);
+  return shop ? `/${shop.handle}${shop.sub}` : path;
 }
 
 /** "/sign-in?redirect=…" for the page someone is on now */
