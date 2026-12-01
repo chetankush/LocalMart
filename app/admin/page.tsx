@@ -33,6 +33,7 @@ type VendorRequest = {
   phone: string;
   businessName: string;
   businessType: string;
+  storeTheme?: string;
   city: string;
   address: string;
   pincode?: string | null;
@@ -76,6 +77,16 @@ const TYPE_LABEL: Record<string, string> = {
   OTHER: "Other",
 };
 const typeLabel = (t: string) => TYPE_LABEL[t] ?? t.charAt(0) + t.slice(1).replace(/_/g, " ").toLowerCase();
+
+// The backend files a "Sarees & lehengas" pick as FASHION and keeps the kind in
+// storeTheme, so an application shows the kind the seller picked
+const PICKED_KIND_LABEL: Record<string, string> = {
+  SAREE: "Sarees & lehengas",
+  CLOTHING: "Clothes",
+  SHOES: "Shoes & footwear",
+  CONSTRUCTION: "Construction & rental",
+};
+const requestLabel = (r: VendorRequest) => PICKED_KIND_LABEL[r.storeTheme ?? ""] ?? typeLabel(r.businessType);
 
 const REQUEST_FILTERS = [
   { value: "PENDING", label: "Waiting" },
@@ -401,7 +412,7 @@ export default function AdminDashboard() {
                       <Avatar name={request.businessName} />
                       <div className="min-w-0">
                         <p className="font-semibold text-label">{request.businessName}</p>
-                        <p className="text-[13px] text-label-2">{typeLabel(request.businessType)}</p>
+                        <p className="text-[13px] text-label-2">{requestLabel(request)}</p>
                       </div>
                     </div>
                   </td>
@@ -513,7 +524,7 @@ export default function AdminDashboard() {
         onClose={closeRequest}
         wide
         title={selectedRequest?.businessName}
-        description={selectedRequest ? `${typeLabel(selectedRequest.businessType)} · applied ${formatIST(selectedRequest.createdAt)}` : undefined}
+        description={selectedRequest ? `${requestLabel(selectedRequest)} · applied ${formatIST(selectedRequest.createdAt)}` : undefined}
         footer={
           selectedRequest &&
           (selectedRequest.status === "PENDING" ? (
