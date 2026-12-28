@@ -92,22 +92,28 @@ const STATUS: Record<string, { label: string; tone: Tone }> = {
   REFUNDED: { label: "Refunded", tone: "neutral" },
 };
 
-// The one thing the shop does next, in plain words
-const NEXT: Record<string, { to: string; label: string }> = {
+// The one thing the shop does next, in plain words. "via" are steps the
+// customer never sees (no message, not on their order page), so one tap walks
+// through them and the backend still gets every step in order.
+type Next = { to: string; via?: string[]; label: string };
+const NEXT: Record<string, Next> = {
   PENDING: { to: "ACCEPTED", label: "Accept order" },
   PRE_ORDER: { to: "ACCEPTED", label: "Accept order" },
-  ACCEPTED: { to: "PREPARING", label: "Start packing" },
-  PREPARING: { to: "READY", label: "Mark ready" },
+  ACCEPTED: { to: "OUT_FOR_DELIVERY", via: ["PREPARING", "READY"], label: "Out for delivery" },
+  PREPARING: { to: "OUT_FOR_DELIVERY", via: ["READY"], label: "Out for delivery" },
   READY: { to: "OUT_FOR_DELIVERY", label: "Out for delivery" },
   OUT_FOR_DELIVERY: { to: "DELIVERED", label: "Mark delivered" },
 };
 
 // Pickup and parcels: the same steps, in their own words
-const NEXT_PICKUP: Record<string, { to: string; label: string }> = {
+const NEXT_PICKUP: Record<string, Next> = {
+  ACCEPTED: { to: "READY", via: ["PREPARING"], label: "Ready for pickup — tell the customer" },
   PREPARING: { to: "READY", label: "Ready for pickup — tell the customer" },
   READY: { to: "DELIVERED", label: "Customer picked it up" },
 };
-const NEXT_PARCEL: Record<string, { to: string; label: string }> = {
+const NEXT_PARCEL: Record<string, Next> = {
+  ACCEPTED: { to: "OUT_FOR_DELIVERY", via: ["PREPARING", "READY"], label: "Parcel sent — add tracking" },
+  PREPARING: { to: "OUT_FOR_DELIVERY", via: ["READY"], label: "Parcel sent — add tracking" },
   READY: { to: "OUT_FOR_DELIVERY", label: "Parcel sent — add tracking" },
 };
 
@@ -193,9 +199,15 @@ export default function OrderCard({ order }: OrderCardProps) {
     }
   };
 
-  const updateStatus = async (to: string, kind: "next" | "cancel", extra: { courierName?: string; trackingNumber?: string } = {}) => {
+  const updateStatus = async (
+    to: string,
+    kind: "next" | "cancel",
+    extra: { courierName?: string; trackingNumber?: string } = {},
+    via: string[] = [],
+  ) => {
     setBusy(kind);
     try {
+      for (const step of via) await apiClient.updateOrderStatus(order.id, { status: step });
       await apiClient.updateOrderStatus(order.id, { status: to, ...extra });
       const word =
         way === "PARCEL" && to === "OUT_FOR_DELIVERY" ? "Parcel sent — the customer has the tracking"
@@ -203,11 +215,12 @@ export default function OrderCard({ order }: OrderCardProps) {
             : way === "PICKUP" && to === "DELIVERED" ? "Picked up"
               : `Order: ${STATUS[to]?.label ?? to}`;
       toast.success(kind === "cancel" ? "Order cancelled" : word);
-      router.refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Couldn't update the order. Try again.");
     } finally {
       setBusy(null);
+      // Also after a failed walk: the card shows the step it reached
+      router.refresh();
     }
   };
 
@@ -335,7 +348,7 @@ export default function OrderCard({ order }: OrderCardProps) {
           {next && (
             <Button
               full
-              onClick={() => (way === "PARCEL" && next.to === "OUT_FOR_DELIVERY" ? setShipping(true) : updateStatus(next.to, "next"))}
+              onClick={() => (way === "PARCEL" && next.to === "OUT_FOR_DELIVERY" ? setShipping(true) : updateStatus(next.to, "next", {}, next.via))}
               loading={busy === "next"}
               // Accepting is a yes/no decision — green, like the New orders inbox
               className={next.to === "ACCEPTED" ? "bg-ok! hover:brightness-110" : undefined}
@@ -386,7 +399,12 @@ export default function OrderCard({ order }: OrderCardProps) {
             full
             loading={busy === "next"}
             onClick={async () => {
-              await updateStatus("OUT_FOR_DELIVERY", "next", { courierName: courier.trim() || undefined, trackingNumber: tracking.trim() || undefined });
+              await updateStatus(
+                "OUT_FOR_DELIVERY",
+                "next",
+                { courierName: courier.trim() || undefined, trackingNumber: tracking.trim() || undefined },
+                next?.via,
+              );
               setShipping(false);
             }}
           >

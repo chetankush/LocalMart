@@ -2,6 +2,7 @@
 
 import { useState, useEffect, type ReactNode } from "react";
 import { shopPath } from "@/lib/shopHandle";
+import { SELLER_STATUS_CHANGED } from "@/components/Navbar";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/supabase/auth-provider";
 import {
@@ -382,6 +383,7 @@ export default function BecomeVendorPage() {
 
         if (data.success) {
           setVendorData({ status: "PENDING", businessName: formData.businessName });
+          window.dispatchEvent(new Event(SELLER_STATUS_CHANGED));
           setFormStep(0);
           toast.success("Sent! LocalMart will check your shop.");
         } else {

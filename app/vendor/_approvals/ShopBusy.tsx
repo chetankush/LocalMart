@@ -7,7 +7,7 @@
  */
 import { useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { Pause, Play, Timer } from 'lucide-react';
+import { AlertTriangle, Pause, Play, Timer } from 'lucide-react';
 import { toast } from 'sonner';
 import { Sheet } from '@/components/app/Sheet';
 import { apiClient } from '@/lib/api/client';
@@ -115,6 +115,8 @@ export function BusyCard() {
   const open_ = stores.filter((s) => !isStorePaused(s));
   if (stores.length === 0 || open_.length === 0) return null; // the paused bar covers it
   const target = stores.find((s) => s.id === storeId) ?? open_[0];
+  // An order timed out: say so before the next miss pauses the shop
+  const missed = open_.filter((s) => (s.missedOrdersInRow ?? 0) > 0);
 
   return (
     <>
@@ -136,6 +138,19 @@ export function BusyCard() {
           I&apos;m busy
         </button>
       </div>
+
+      {missed.map((s) => (
+        <div key={`missed-${s.id}`} role="alert" className="-mt-3 mb-5 flex items-start gap-3 rounded-2xl bg-bad-soft px-4 py-3">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-bad" aria-hidden />
+          <p className="min-w-0 flex-1 text-[15px] leading-snug text-label">
+            <span className="font-semibold">An order wasn’t answered in 5 minutes</span>
+            {stores.length > 1 && <span className="text-label-2"> · {s.businessName}</span>}
+            <span className="block text-[13px] text-label-2">
+              It was cancelled. One more miss stops new orders — keep this phone’s ringer on. · एक और ऑर्डर छूटा तो नए ऑर्डर रुक जाएंगे
+            </span>
+          </p>
+        </div>
+      ))}
 
       <Sheet
         open={open}
