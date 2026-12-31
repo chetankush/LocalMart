@@ -18,3 +18,8 @@
     X-Frame-Options = "DENY"
     X-XSS-Protection = "1; mode=block"
     Referrer-Policy = "strict-origin-when-cross-origin"
+
+# Named here because the project's runtime is not set in Netlify, so pages
+# were deployed without the server that renders them (every page was a 404).
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
